@@ -1,155 +1,159 @@
 # Synopsis
 
-Structure representing an instance of a Source game server.
+Source server instance responsible for storing networking and error information.
 
 # Example
 
 ```c
 #include <ssq/server.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
-
-const char *hostname = "127.0.0.1";
-uint16_t port = 27015;
-
-time_t timeout = 10000; // ms
-
-SSQ_SERVER server;
-
 /* Initialization */
-if (!ssq_server_init(&server, hostname, port)) {
-    fprintf(stderr, "ssq_server_init: %s: %s\n", hostname, ssq_server_err_msg(&server));
+
+SSQ_SERVER *server = ssq_server_new("127.0.0.1", 27015);
+
+
+/* Error handling */
+
+if (server == NULL) {
+    fprintf(stderr, "ssq_server_new: memory exhausted\n");
     exit(EXIT_FAILURE);
 }
 
-/* Timeout */
-ssq_server_timeout(&server, SSQ_TIMEOUT_RECV | SSQ_TIMEOUT_SEND, timeout);
-// equivalent to
-ssq_server_timeout(&server, SSQ_TIMEOUT_RECV, timeout);
-ssq_server_timeout(&server, SSQ_TIMEOUT_SEND, timeout);
+if (!ssq_server_eok(server)) {
+    fprintf(stderr, "ssq_server_new: %s\n", ssq_server_emsg(server));
+    ssq_server_free(server);
+    exit(EXIT_FAILURE);
+}
 
-// ...
+
+/* Configuration */
+
+ssq_server_timeout(&server, SSQ_TIMEOUT_RECV | SSQ_TIMEOUT_SEND, 2500); // ms
+// equivalent to
+ssq_server_timeout(&server, SSQ_TIMEOUT_RECV, 2500); // ms
+ssq_server_timeout(&server, SSQ_TIMEOUT_SEND, 2500); // ms
+
 
 /* Cleanup */
-ssq_server_cleanup(&server);
+
+ssq_server_free(server);
 ```
 
 # Enums
 
-## SSQ\_TIMEOUT
+## SSQ_TIMEOUT_SELECTOR
 
-* `SSQ_TIMEOUT_RECV`: Sets the receive timeout.
-* `SSQ_TIMEOUT_SEND`: Sets the send timeout.
+| Name               | Description                       |
+| ------------------ | --------------------------------- |
+| `SSQ_TIMEOUT_RECV` | Selects the `SO_RCVTIMEO` timeout |
+| `SSQ_TIMEOUT_SEND` | Selects the `SO_SNDTIMEO` timeout |
 
-## SSQ\_ERROR\_CODE
+## SSQ_ERROR_CODE
 
-* `SSQE_OK`: Success.
-* `SSQE_SYSTEM`: System error.
-* `SSQE_INVALID_RESPONSE`: Invalid response.
-* `SSQE_UNSUPPORTED`: Unsupported feature.
-* `SSQE_GAI`: getaddrinfo error.
-* `SSQE_NO_SOCKET`: Could not create socket.
+| Name                    | Description                                    |
+| ----------------------- | ---------------------------------------------- |
+| `SSQE_OK`               | Success                                        |
+| `SSQE_SYSTEM`           | System error                                   |
+| `SSQE_INVALID_RESPONSE` | Invalid response                               |
+| `SSQE_UNSUPPORTED`      | Unsupported feature                            |
+| `SSQE_GAI`              | `getaddrinfo` error                            |
+| `SSQE_NO_SOCKET`        | Could not create an endpoint for communication |
 
 # Functions
 
-## ssq\_server\_init
+## ssq_server_new
 
-Initialize a Source game server structure.
+Allocates a new Source server instance.
 
-### Arguments
+### Parameters
 
-|Name    |Type          |Nullable|Description                                |
-|--------|--------------|--------|-------------------------------------------|
-|server  |`SSQ_SERVER *`|no      |Source game server structure to initialize.|
-|hostname|`const char *`|yes     |Game server hostname.                      |
-|port    |`uint16_t`    |        |Game server port number.                   |
-
-### Return value
-
-Returns `true` if the Source game server was initialized successfully, otherwise
-returns `false` and sets the error code and message accordingly.
-
-## Notes
-
-⚠️ The Source game server structure must be freed with [`ssq_server_cleanup`](https://github.com/BinaryAlien/libssq/wiki/SSQ_SERVER#ssq_server_cleanup) when done using it.
-
-## ssq\_server\_cleanup
-
-Free a Source game server structure.
-
-### Arguments
-
-|Name  |Type          |Nullable|Description                          |
-|------|--------------|--------|-------------------------------------|
-|server|`SSQ_SERVER *`|no      |Source game server structure to free.|
-
-## ssq\_server\_timeout
-
-Set the receive/send timeouts of a Source game server structure.
-
-### Arguments
-
-|Name         |Type          |Nullable|Description                               |
-|-------------|--------------|--------|------------------------------------------|
-|server       |`SSQ_SERVER *`|no      |Source game server structure to configure.|
-|which        |`SSQ_TIMEOUT` |        |Timeouts to set (bitwise).                |
-|value\_in\_ms|`time_t`      |        |Timeout value in milliseconds.            |
-
-## ssq\_server\_ok
-
-Determine if the last error of a Source game server structure is set to `SSQE_OK`.
-
-### Arguments
-
-|Name  |Type                |Nullable|Description                              |
-|------|--------------------|--------|-----------------------------------------|
-|server|`const SSQ_SERVER *`|no      |Source game server structure to diagnose.|
+| Name     | Type           | Nullable | Description                |
+| -------- | -------------- | -------- | -------------------------- |
+| hostname | `const char *` | ✅       | Source server hostname.    |
+| port     | `uint16_t`     |          | Source server port number. |
 
 ### Return value
 
-Returns whether the Source game server structure has no error currently set.
+Returns a new Source server instance which **must be freed** using [`ssq_server_free`](https://github.com/BinaryAlien/libssq/wiki/SSQ_SERVER#ssq_server_free).
+
+⚠️ In case of a **memory allocation error**, returns `NULL`.
+
+⚠️ In case of some **other kind of error**, updates the last error.
+
+## ssq_server_free
+
+Frees a Source server instance returned by `ssq_server_new`.
+
+### Parameters
+
+| Name   | Type           | Nullable | Description                     |
+| ------ | -------------- | -------- | ------------------------------- |
+| server | `SSQ_SERVER *` | ❌       | Source server instance to free. |
+
+## ssq_server_timeout
+
+Sets the `SO_RCVTIMEO` and `SO_SNDTIMEO` timeouts of a Source server instance.
+
+### Parameters
+
+| Name        | Type                   | Nullable | Description                          |
+| ----------- | ---------------------- | -------- | ------------------------------------ |
+| server      | `SSQ_SERVER *`         | ❌       | Source server instance to configure. |
+| which       | `SSQ_TIMEOUT_SELECTOR` |          | Timeouts to set (bitwise flags).     |
+| value_in_ms | `time_t`               |          | Timeout value in milliseconds.       |
+
+## ssq_server_eok
+
+Determines if the last error of a Source server instance is set to `SSQE_OK`.
+
+### Parameters
+
+| Name   | Type                 | Nullable | Description                         |
+| ------ | -------------------- | -------- | ----------------------------------- |
+| server | `const SSQ_SERVER *` | ❌       | Source server instance to diagnose. |
+
+### Return value
+
+Returns whether the Source server instance has no error currently set.
 
 ### Notes
 
-💡 This is a shortcut for `ssq_server_err_code(...) == SSQE_OK`.
+💡 This is a shortcut for `ssq_server_ecode(...) == SSQE_OK`.
 
-## ssq\_server\_err\_code
+## ssq_server_ecode
 
-Get the last error's error code of a Source game server structure.
+Gets the last error code of a Source server instance.
 
-### Arguments
+### Parameters
 
-|Name  |Type                |Nullable|Description                              |
-|------|--------------------|--------|-----------------------------------------|
-|server|`const SSQ_SERVER *`|no      |Source game server structure to diagnose.|
-
-### Return value
-
-Returns the last error's error code of the Source game server structure.
-
-## ssq\_server\_err\_msg
-
-Get the last error's error message of a Source game server structure.
-
-### Arguments
-
-|Name  |Type                |Nullable|Description                              |
-|------|--------------------|--------|-----------------------------------------|
-|server|`const SSQ_SERVER *`|no      |Source game server structure to diagnose.|
+| Name   | Type                 | Nullable | Description                         |
+| ------ | -------------------- | -------- | ----------------------------------- |
+| server | `const SSQ_SERVER *` | ❌       | Source server instance to diagnose. |
 
 ### Return value
 
-Returns a read-only string corresponding to the last error of a Source game
-server structure.
+Returns the last error code of the Source server instance.
 
-## ssq\_server\_err\_clr
+## ssq_server_emsg
 
-Clear the last error of a Source game server structure.
+Gets the last error message of a Source server.
 
-### Arguments
+### Parameters
 
-|Name  |Type                |Nullable|Description                              |
-|------|--------------------|--------|-----------------------------------------|
-|server|`const SSQ_SERVER *`|no      |Source game server structure to reset.   |
+| Name   | Type                 | Nullable | Description                         |
+| ------ | -------------------- | -------- | ----------------------------------- |
+| server | `const SSQ_SERVER *` | ❌       | Source server instance to diagnose. |
+
+### Return value
+
+Returns the last error message of the Source server instance.
+
+## ssq_server_eclr
+
+Clears the last error of a Source server.
+
+### Parameters
+
+| Name   | Type                 | Nullable | Description                      |
+| ------ | -------------------- | -------- | -------------------------------- |
+| server | `const SSQ_SERVER *` | ❌       | Source server instance to clear. |

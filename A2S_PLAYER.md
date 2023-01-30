@@ -1,75 +1,74 @@
 # Synopsis
 
-Structure reflecting the response of an [A2S\_PLAYER](https://developer.valvesoftware.com/wiki/Server_queries#A2S_PLAYER) query.
+Emitting [A2S_PLAYER](https://developer.valvesoftware.com/wiki/Server_queries#A2S_PLAYER) server queries.
 
 # Example
 
 ```c
 #include <ssq/a2s.h>
 
-#include <inttypes.h>
-#include <stdio.h>
+// See the `SSQ_SERVER' wiki page.
+SSQ_SERVER *server;
 
-SSQ_SERVER server;
 
-// ...
+uint8_t player_count;
+A2S_PLAYER *players = ssq_player(server, &player_count);
 
-uint8_t player_count = 0;
-A2S_PLAYER *players = ssq_player(&server, &player_count);
-if (ssq_server_ok(&server)) {
-    printf("There are %" PRIu8 " players currently on the server:\n", player_count);
+/* Success */
+if (ssq_server_eok(server)) {
+    printf("There are %hhu players on the server:\n", player_count);
     for (uint8_t i = 0; i < player_count; ++i)
-        printf("%s (score: %" PRId32 ")\n", players[i].name, players[i].score);
+        printf("- %s with a score of %d\n", players[i].name, players[i].score);
+    /* Cleanup */
     ssq_player_free(players, player_count);
-} else {
-    // ...
 }
 
-// ...
+/* Failure */
+if (!ssq_server_eok(server)) {
+    fprintf(stderr, "ssq_player: %s\n", ssq_server_emsg(server));
+    /* Cleanup */
+    ssq_server_eclr(server);
+}
 ```
 
 # Fields
 
-|Identifier|Type              |Description                                               |
-|----------|------------------|----------------------------------------------------------|
-|index     |`uint8_t`         |Index of player chunk starting from 0.                    |
-|name      |`char *`          |Name of the player.                                       |
-|name\_len |`size_t`          |Length of the `name` string.                              |
-|score     |`int32_t`         |Player's score (usually "frags" or "kills").              |
-|duration  |`float`           |Time (in seconds) player has been connected to the server.|
+| Identifier | Type      | Description                                               |
+| ---------- | --------- | --------------------------------------------------------- |
+| index      | `uint8_t` | Index of player chunk starting from 0                     |
+| name       | `char *`  | Name of the player                                        |
+| name_len   | `size_t`  | Length of the `name` string                               |
+| score      | `int32_t` | Player's score (usually "frags" or "kills")               |
+| duration   | `float`   | Time (in seconds) player has been connected to the server |
 
 # Functions
 
-## ssq\_player
+## ssq_player
 
-Send an A2S\_PLAYER query to a Source game server.
+Retrieves information about the players currently on the server.
 
-### Arguments
+### Parameters
 
-|Name         |Type          |Nullable|Description                       |
-|-------------|--------------|--------|----------------------------------|
-|server       |`SSQ_SERVER *`|no      |Source game server to query.      |
-|player\_count|`uint8_t *`   |no      |Number of players in the response.|
+| Name         | Type           | Nullable | Description                       |
+| ------------ | -------------- | -------- | --------------------------------- |
+| server       | `SSQ_SERVER *` | ❌       | Source server instance to query   |
+| player_count | `uint8_t *`    | ❌       | Number of players in the response |
 
 ### Return value
 
-Returns `NULL` when an error occurs or there are no players currently on the
-server, otherwise returns an `A2S_PLAYER` structure array of size
-`*player_count` containing details about each player.
+Returns an A2S_PLAYER response array of length `*player_count` which **must be freed** using [`ssq_player_free`](https://github.com/BinaryAlien/libssq/wiki/A2S_PLAYER#ssq_player_free).
 
-### Notes
+⚠️ In case there are **no players in the response**, returns `NULL`.
 
-⚠️ The A2S\_PLAYER structure array must be freed with [`ssq_player_free`](https://github.com/BinaryAlien/libssq/wiki/A2S_PLAYER#ssq_player_free) when done using it.
+⚠️ In case of an error, returns `NULL` and updates the last error of `server`.
 
-⚠️ When an error occurs, it must be cleared with [`ssq_server_err_clr`](https://github.com/BinaryAlien/libssq/wiki/SSQ_SERVER#ssq_server_err_clr) when done handling it.
+## ssq_player_free
 
-## ssq\_player\_free
+Frees an A2S_PLAYER response array returned by `ssq_player`.
 
-Free an A2S\_PLAYER structure array.
+### Parameters
 
-### Arguments
-
-|Name         |Type          |Nullable|Description                         |
-|-------------|--------------|--------|------------------------------------|
-|players      |`A2S_PLAYER *`|no      |A2S\_PLAYER structure array to free.|
-|player\_count|`uint8_t`     |        |Number of players in the array.     |
+| Name         | Type           | Nullable | Description                       |
+| ------------ | -------------- | -------- | --------------------------------- |
+| players      | `A2S_PLAYER *` | ❌       | A2S_PLAYER response array to free |
+| player_count | `uint8_t`      |          | Number of players in the array    |

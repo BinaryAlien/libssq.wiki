@@ -1,71 +1,73 @@
 # Synopsis
 
-Structure reflecting the response of an [A2S\_RULES](https://developer.valvesoftware.com/wiki/Server_queries#A2S_RULES) query.
+Emitting [A2S_RULES](https://developer.valvesoftware.com/wiki/Server_queries#A2S_RULES) server queries.
 
 # Example
 
 ```c
 #include <ssq/a2s.h>
 
-#include <stdio.h>
+// See the `SSQ_SERVER' wiki page.
+SSQ_SERVER *server;
 
-SSQ_SERVER server;
 
-// ...
+uint16_t rule_count;
+A2S_RULES *rules = ssq_rules(server, &rule_count);
 
-uint16_t rule_count = 0;
-A2S_RULES *rules = ssq_rules(&server, &rule_count);
-if (ssq_server_ok(&server)) {
+/* Success */
+if (ssq_server_eok(server)) {
+    printf("There are %hu rules:\n", rule_count);
     for (uint16_t i = 0; i < rule_count; ++i)
         printf("%s = %s\n", rules[i].name, rules[i].value);
+    /* Cleanup */
     ssq_rules_free(rules, rule_count);
-} else {
-    // ...
 }
 
-// ...
+/* Failure */
+if (!ssq_server_eok(server)) {
+    fprintf(stderr, "ssq_rules: %s\n", ssq_server_emsg(server));
+    /* Cleanup */
+    ssq_server_eclr(server);
+}
 ```
 
 # Fields
 
-|Identifier|Type    |Description                 |
-|----------|--------|----------------------------|
-|name      |`char *`|Name of the rule.           |
-|name\_len |`size_t`|Length of the `name` string.|
-|value     |`char *`|Value of the rule.          |
-|value\_len|`size_t`|Length of the `value` field.|
+| Identifier | Type     | Description                 |
+| ---------- | -------- | --------------------------- |
+| name       | `char *` | Name of the rule            |
+| name_len   | `size_t` | Length of the `name` string |
+| value      | `char *` | Value of the rule           |
+| value_len  | `size_t` | Length of the `value` field |
 
 # Functions
 
-## ssq\_rules
+## ssq_rules
 
-Send an A2S\_RULES query to a Source game server.
+Retrieves server rules, or configuration variables in name/value pairs.
 
-### Arguments
+### Parameters
 
-|Name       |Type          |Nullable|Description                     |
-|-----------|--------------|--------|--------------------------------|
-|server     |`SSQ_SERVER *`|no      |Source game server to query.    |
-|rule\_count|`uint16_t *`  |no      |Number of rules in the response.|
+| Name       | Type           | Nullable | Description                     |
+| ---------- | -------------- | -------- | ------------------------------- |
+| server     | `SSQ_SERVER *` | ❌       | Source server instance to query |
+| rule_count | `uint16_t *`   | ❌       | Number of rules in the response |
 
 ### Return value
 
-Returns `NULL` when an error occurs, otherwise returns an `A2S_RULES` structure
-array of size `*rule_count` containing the rules the server is using.
+Returns an A2S_RULES response array of length `*rule_count` which **must be freed** using [`ssq_rules_free`](https://github.com/BinaryAlien/libssq/wiki/A2S_RULES#ssq_rules_free).
 
-### Notes
+⚠️ In case there are **no rules in the response**, returns `NULL`.
 
-⚠️ The A2S\_RULES structure array must be freed with [`ssq_rules_free`](https://github.com/BinaryAlien/libssq/wiki/A2S_RULES#ssq_rules_free) when done using it.
+⚠️ In case of an error, returns `NULL` and updates the last error of `server`.
 
-⚠️ When an error occurs, it must be cleared with [`ssq_server_err_clr`](https://github.com/BinaryAlien/libssq/wiki/SSQ_SERVER#ssq_server_err_clr) when done handling it.
+## ssq_rules_free
 
-## ssq\_rules\_free
+Frees an A2S_RULES response array returned by `ssq_rules`.
 
-Free an A2S\_RULES structure array.
+### Parameters
 
-### Arguments
-
-|Name       |Type          |Nullable|Description                        |
-|-----------|--------------|--------|-----------------------------------|
-|rules      |`A2S_RULES  *`|no      |A2S\_RULES structure array to free.|
-|rule\_count|`uint16_t`    |        |Number of rules in the array.      |
+| Name       | Type           | Nullable | Description                      |
+| ---------- | -------------- | -------- | -------------------------------- |
+| rules      | `A2S_RULES  *` | ❌       | A2S_RULES response array to free |
+| rule_count | `uint16_t`     |          | Number of rules in the array     |
