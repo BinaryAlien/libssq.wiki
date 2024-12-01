@@ -88,7 +88,7 @@ Frees a Source server instance returned by `ssq_server_new`.
 
 | Name   | Type           | Nullable | Description                     |
 | ------ | -------------- | -------- | ------------------------------- |
-| server | `SSQ_SERVER *` | ❌       | Source server instance to free. |
+| server | `SSQ_SERVER *` | ✅       | Source server instance to free. |
 
 ## ssq_server_timeout
 

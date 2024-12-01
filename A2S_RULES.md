@@ -69,5 +69,5 @@ Frees an A2S_RULES response array returned by `ssq_rules`.
 
 | Name       | Type           | Nullable | Description                      |
 | ---------- | -------------- | -------- | -------------------------------- |
-| rules      | `A2S_RULES  *` | ❌       | A2S_RULES response array to free |
+| rules      | `A2S_RULES  *` | ✅       | A2S_RULES response array to free |
 | rule_count | `uint16_t`     |          | Number of rules in the array     |

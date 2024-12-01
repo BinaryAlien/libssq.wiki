@@ -70,5 +70,5 @@ Frees an A2S_PLAYER response array returned by `ssq_player`.
 
 | Name         | Type           | Nullable | Description                       |
 | ------------ | -------------- | -------- | --------------------------------- |
-| players      | `A2S_PLAYER *` | ❌       | A2S_PLAYER response array to free |
+| players      | `A2S_PLAYER *` | ✅       | A2S_PLAYER response array to free |
 | player_count | `uint8_t`      |          | Number of players in the array    |

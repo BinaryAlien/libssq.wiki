@@ -124,4 +124,4 @@ Frees an A2S_INFO response returned by `ssq_info`.
 
 | Name | Type         | Nullable | Description               |
 | ---- | ------------ | -------- | ------------------------- |
-| info | `A2S_INFO *` | ❌       | A2S_INFO response to free |
+| info | `A2S_INFO *` | ✅       | A2S_INFO response to free |
